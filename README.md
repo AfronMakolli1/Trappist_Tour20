@@ -1,18 +1,18 @@
 # SpOC 2022 – Trappist Tour
 
 Bi-objective (ΔV, mission time) MGA-1DSM tour of the seven TRAPPIST-1 planets, scored by hypervolume
-w.r.t. `[2500 m/s, 4000 d]`. `submission.json` is the result: **100 decision vectors, hypervolume 5,864,979**
-(ESA's `combine_scores` reports it as −5,864,979). It was verified with the ESA evaluation code
-(pykep 2.6.4 + pygmo, and cross-checked under Python 3.8 + pykep 2.6.0, the official setup: same HV, ΔV within
-5e-5 m/s): every vector is in bounds, a permutation, ≥ 37,000 km clear of the star-distance limit, and stable
-under rounding noise. The front spans ΔV 0–2460 m/s and T 1842–1539 days.
+w.r.t. `[2500 m/s, 4000 d]`. `submission.json` is the result: **100 decision vectors, hypervolume 5,881,578**
+(ESA's `combine_scores` reports it as −5,881,578). It was verified with the ESA evaluation code
+(pykep 2.6.4 + pygmo; the earlier 5,864,979 submission was also cross-checked under Python 3.8 + pykep 2.6.0, the
+official setup, this one was not): every vector is in bounds, a permutation, ≥ 95,000 km clear of the
+star-distance limit, and stable under rounding noise. The front spans ΔV 0–2395 m/s and T 1842–1525 days.
 
 | file | what |
 |---|---|
 | `trappist_udp.py` | ESA evaluation code (UDP), from a third-party copy (PaulinaHeine/Trappist_Tour) since ESA's download was unreachable; fitness/constraints untouched; edits: header, HV reference point set to the challenge's [2500, 4000], `plot()` uses `fig.add_subplot` for newer matplotlib |
 | `fast_eval.py` | numba port of the fitness (~4-5x faster than `udp.fitness`); `python fast_eval.py` checks it against pykep |
 | `search.py` | leg-by-leg beam search over planet orders and legs (`run`), and a fixed-order local variant (`run_local`) |
-| `refine.py` | refinement rounds around the best pooled trajectories: `local`, `warm`/`warmx` (continue each base's own legs), `suffix:K` (keep the first K legs, re-search the rest), `scan:K` (as suffix, leg K+1 first mapped over 0.3-1.05x its duration); `compact:N` builds the pool file |
+| `refine.py` | refinement rounds around the best pooled trajectories: `local`, `warm`/`warmx` (continue each base's own legs), `suffix:K` (keep the first K legs, re-search the rest), `scan:K` (as suffix, leg K+1 first mapped over 0.3-1.05x its duration); append `:lev` to pick the bases by hypervolume leverage (front points next to the largest empty ΔV×T rectangles) and `:LO-HI` to restrict them to a ΔV range, e.g. `suffix:1:lev:0-1000`; `compact:N` builds the pool file; `python refine.py` self-checks the base selection |
 | `lottery.py` | front-aware lottery over new first legs: thousands of new (arrival at b, leg 1 to c) nodes, each completed by a small beam of its own, pruned against the current front; `python lottery.py` self-checks the selection |
 | `polish.py` | chain polish of pooled trajectories (re-polish leg by leg, moves legs off the Lambert singularity) |
 | `scalar.py` | allocation-free leg kernels used in the search hot loops (bit-identical, ~2x faster; `python scalar.py` checks that) |
@@ -57,6 +57,11 @@ full-vector gradient polishing useless, so everything is built leg by leg:
    whose potential T + 3.5 h beats the front, and completes each with a small beam of its own. Every state that
    cannot beat the front even with the best luck ever seen is dropped at once. About 1 node in 150 ends at or
    below the front, at roughly 15 nodes per second on 4 cores.
+
+7. **Leverage-weighted refinement on more cores** (5.865M → 5.882M). `refine.py MODE:ARG:lev` picks its bases
+   from the front points next to the largest empty ΔV×T rectangles instead of the lowest-ΔV ones. About 80 minutes
+   on 16 threads: `warm`/`suffix`/`scan` rounds with `:lev`, a loop of cheap `warm:0.5–4` rounds (5–15 s each),
+   and lottery batches in parallel, all pooling into `runs/`.
 
 **Robustness.** Lambert arcs with transfer angles within ~0.1° of 0/180/360° can flip branch under
 rounding: one candidate jumped from 1964 to 6668 m/s under a 1e-14 relative perturbation. So the search
