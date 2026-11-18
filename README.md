@@ -1,8 +1,8 @@
 # SpOC 2022 – Trappist Tour
 
 Bi-objective (ΔV, mission time) MGA-1DSM tour of the seven TRAPPIST-1 planets, scored by hypervolume
-w.r.t. `[2500 m/s, 4000 d]`. `submission.json` is the result: **100 decision vectors, hypervolume 5,881,578**
-(ESA's `combine_scores` reports it as −5,881,578). It was verified with the ESA evaluation code
+w.r.t. `[2500 m/s, 4000 d]`. `submission.json` is the result: **100 decision vectors, hypervolume 5,881,798**
+(ESA's `combine_scores` reports it as −5,881,798). It was verified with the ESA evaluation code
 (pykep 2.6.4 + pygmo; the earlier 5,864,979 submission was also cross-checked under Python 3.8 + pykep 2.6.0, the
 official setup, this one was not): every vector is in bounds, a permutation, ≥ 95,000 km clear of the
 star-distance limit, and stable under rounding noise. The front spans ΔV 0–2395 m/s and T 1842–1525 days.
@@ -18,6 +18,8 @@ star-distance limit, and stable under rounding noise. The front spans ΔV 0–23
 | `scalar.py` | allocation-free leg kernels used in the search hot loops (bit-identical, ~2x faster; `python scalar.py` checks that) |
 | `hv.py` | 2D hypervolume and exact max-HV 100-subset selection |
 | `make_submission.py` | pools runs, picks the best 100, re-verifies with pykep + pygmo, writes `submission.json` and `front.npz` |
+| `campaign.py` | gentle search loop for your own machine: refine/lottery rounds on a few threads at idle priority and in Windows 11 efficiency mode, each folded into `runs/pool.npz` at once; at the end rebuilds and verifies `submission.json` if the pool improved |
+| `run.bat` | Windows launcher: builds `env\` on first use (micromamba + conda-forge), then runs `campaign.py` |
 | `runs/pool.npz` | compacted pool of every campaign run (first nondominated layers); the input that rebuilds `submission.json` |
 | `front.npz` | the 100 submitted vectors with their pykep objectives (`x`, `F`) |
 | `submission.json` | the submission file for optimize.esa.int |
@@ -82,7 +84,23 @@ env/bin/python make_submission.py runs/pool.npz        # exact check: rebuilds s
 env/bin/python fast_eval.py; env/bin/python hv.py; env/bin/python scalar.py; env/bin/python lottery.py   # self-checks
 ```
 
-Searching further (illustrative; seeds are not a recipe for the exact pool). Every step reads and writes `runs/`:
+**Run it on your own machine (Windows), gently.** Double-click `run.bat`, or from a terminal in this folder:
+
+```
+run.bat --minutes 120 --threads 2 --rest 1
+```
+
+The first run downloads micromamba and builds `env\` (about 1 GB). It then searches for `--minutes` (default 60)
+and stops early on Ctrl+C. Heat stays low because:
+- it uses only `--threads` CPU threads (default: a quarter of them);
+- it runs at idle priority and in Windows 11 efficiency mode (about 30% lower clocks, measured);
+- it pauses after each round for `--rest` times the round's duration (default 0.5).
+
+For less heat, use fewer threads or a longer rest. Each finished round goes into `runs/pool.npz` straight away. At the
+end, if the pool improved, `submission.json` and `front.npz` are rebuilt and checked with the ESA code; then commit
+them. The window shows one line per round; details go to `runs/campaign.log`. On Linux: `env/bin/python campaign.py`.
+
+Searching further by hand (illustrative; seeds are not a recipe for the exact pool). Every step reads and writes `runs/`:
 
 ```
 env/bin/python search.py 0                                         # global beam run -> runs/beam_0.npz (~3 min, 4 cores)

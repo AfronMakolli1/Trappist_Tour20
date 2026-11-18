@@ -1,5 +1,6 @@
 __pycache__/
 env/
 *.npz
+*.log
 !runs/pool.npz
 !front.npz
