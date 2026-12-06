@@ -1,0 +1,817 @@
+==========================================================================================
+  PROJEKTI "TRAPPIST TOUR" (ESA SpOC 2022)
+  Shpjegim i plotë: problemi me çdo detaj, algoritmet që përdorëm dhe pse,
+  dhe cilat algoritme të tjera mund të kishim përdorur
+==========================================================================================
+
+  Repo:              github.com/AfronMakolli1/Trappist_Tour20, dega upgrade/section7-search
+  Rezultati aktual:  hipervëllimi 5,882,523 (i verifikuar me kodin zyrtar të ESA-s)
+  Data:              4 dhjetor 2026
+
+  Të gjithë numrat në këtë skedar janë marrë nga kodi i projektit ose janë llogaritur me të.
+
+
+PËRMBAJTJA
+   1. Përmbledhje e shkurtër
+   2. Gara dhe rregullat zyrtare
+   3. Sistemi TRAPPIST-1 dhe anija kozmike
+   4. Si lëviz anija: modeli MGA-1DSM
+   5. Vektori i vendimeve (34 numrat)
+   6. Kufizimet
+   7. Dy objektivat dhe fronti i Paretos
+   8. Si llogariten pikët: hipervëllimi
+   9. Pse problemi është i vështirë
+  10. Çfarë mësuam nga fizika e problemit
+  11. Algoritmet që përdorëm dhe pse
+  12. Çfarë provuam dhe nuk funksionoi
+  13. A mund të përdornim algoritme të tjera?
+  14. Historia e rezultateve
+  15. Skedarët e projektit dhe si ta ekzekutosh vetë
+  16. Fjalorth
+
+
+------------------------------------------------------------------------------------------
+1. PËRMBLEDHJE E SHKURTËR
+------------------------------------------------------------------------------------------
+
+Një anije kozmike vjen nga shumë larg drejt yllit TRAPPIST-1. Ylli ka shtatë planetë: b, c, d,
+e, f, g dhe h. Anija duhet të kalojë pranë secilit planet saktësisht një herë, me çfarëdo radhe
+që zgjedhim ne.
+
+Kemi dy qëllime që bien ndesh me njëri-tjetrin:
+  1. të harxhojmë sa më pak karburant (matet si ΔV, në metra për sekondë), dhe
+  2. ta përfundojmë udhëtimin sa më shpejt (matet në ditë).
+
+Sa më shpejt që duam të shkojmë, aq më shumë karburant na duhet. Prandaj nuk ka një zgjidhje të
+vetme "më të mirë", por një familje kompromisesh. Dorëzojmë deri në 100 trajektore që mbulojnë
+gjithë gamën: nga "e lirë por e ngadaltë" deri te "e shpejtë por e shtrenjtë". Pikët jepen nga
+hipervëllimi: sipërfaqja që këto pika mbulojnë në grafikun karburant–kohë. Sa më e madhe
+sipërfaqja, aq më mirë.
+
+Si e zgjidhëm, me pak fjalë:
+  - Trajektoret ndërtohen segment pas segmenti (planet pas planeti) me një kërkim të quajtur
+    "beam search". Çdo segment gjendet me një rrjetë fillestare me arsye fizike dhe lustrohet
+    me metodën Nelder–Mead.
+  - Zgjidhjet më të mira përmirësohen me kërkime lokale (rafinim, lustrim zinxhir) dhe me një
+    "lotari" që i hedh menjëherë degët e pashpresë.
+  - Në fund zgjidhen saktësisht 100 pikat më të mira me programim dinamik, dhe çdo pikë
+    verifikohet me kodin origjinal të ESA-s.
+
+Rezultati aktual: 5,882,523 pikë. Maksimumi teorik është 10,000,000, por ai do të kërkonte zero
+karburant dhe zero kohë, gjë që është e pamundur. Trajektoret tona shkojnë nga 0 m/s dhe 1842.5
+ditë (pa karburant fare) deri te 2395 m/s dhe 1524.9 ditë.
+
+
+------------------------------------------------------------------------------------------
+2. GARA DHE RREGULLAT ZYRTARE
+------------------------------------------------------------------------------------------
+
+Gara quhet Space Optimisation Competition (SpOC) 2022. E organizoi Ekipi i Koncepteve të
+Avancuara (Advanced Concepts Team) i Agjencisë Evropiane të Hapësirës (ESA), bashkë me
+konferencën GECCO 2022, konferencën kryesore për algoritmet gjenetike dhe evolucionare. Ky
+problem i garës quhet "Trappist Tour".
+Faqja: https://optimize.esa.int/challenge/spoc-trappist-tour/About
+
+ESA jep "kodin e vlerësimit" në Python. Ai përdor dy biblioteka të vetë ESA-s: pykep (për
+astrodinamikë) dhe pygmo (për optimizim). Kodi merr një zgjidhje (34 numra) dhe kthen katër
+vlera: ΔV-në totale, kohën totale, një kufizim barazie dhe një kufizim mosbarazie.
+
+Në repo ky kod është skedari trappist_udp.py. Shkarkimi zyrtar i ESA-s nuk ishte i arritshëm,
+prandaj përdorëm një kopje publike (nga repo PaulinaHeine/Trappist_Tour). Llogaritja e
+objektivave dhe e kufizimeve është e paprekur. Ndryshuam vetëm kokën e skedarit, pikën e
+referencës për pikëzimin ([2500, 4000], si në garë) dhe një thirrje të matplotlib-it për
+vizatim. Kjo kopje ende nuk është krahasuar rresht për rresht me origjinalin e ESA-s.
+
+Formati i dorëzimit (skedari submission.json):
+
+    [ { "decisionVector": [ [34 numra], [34 numra], ...  deri në 100 vektorë ],
+        "problem": "trappist-tour",
+        "challenge": "spoc-trappist-tour" } ]
+
+Skedari ngarkohet te https://optimize.esa.int/submit. Sipas dijes sonë ende nuk është ngarkuar,
+kështu që vendi real në tabelën e garës nuk dihet.
+
+
+------------------------------------------------------------------------------------------
+3. SISTEMI TRAPPIST-1 DHE ANIJA KOZMIKE
+------------------------------------------------------------------------------------------
+
+TRAPPIST-1 është një yll i vërtetë: një xhuxh i kuq rreth 40 vite drite larg nesh, me masë sa
+rreth 9% e masës së Diellit. Shtatë planetët e tij janë shumë afër yllit dhe sillen rreth tij
+shumë shpejt. Vlerat e mëposhtme janë llogaritur nga të dhënat e kodit të garës:
+
+   Planeti   Largësia nga ylli   Periudha   Shpejtësia në orbitë   Masa
+             (milionë km)        (ditë)     (km/s)                 (masa të Tokës)
+   b          1.726               1.51      83.1                   1.360
+   c          2.365               2.42      71.0                   1.297
+   d          3.331               4.05      59.8                   0.386
+   e          4.378               6.10      52.2                   0.689
+   f          5.760               9.21      45.5                   1.035
+   g          7.007              12.35      41.3                   1.317
+   h          9.262              18.77      35.9                   0.321
+
+Për krahasim: Merkuri është 58 milionë km larg Diellit dhe një vit i tij zgjat 88 ditë. Edhe
+planeti më i largët, h, është gjashtë herë më afër yllit të vet sesa Merkuri me Diellin.
+
+Ylli ka rreze 83,484 km. Rregulli i sigurisë: anija nuk lejohet të afrohet më shumë se 10 rreze
+yllore, pra 834,840 km nga qendra e yllit.
+
+Anija kozmike:
+  - niset nga një pikë mbi një sferë me rreze 10 AU rreth yllit (1 AU është largësia Tokë–Diell,
+    rreth 150 milionë km, pra 10 AU janë rreth 1.5 miliardë km);
+  - në nisje ka shpejtësi 10 km/s: madhësia është fikse, drejtimin e zgjedhim ne;
+  - data e nisjes është fikse: 2 mars 2019.
+
+Një detaj i rëndësishëm: shpejtësia e ikjes (escape velocity, shpejtësia me të cilën një trup
+ikën përgjithmonë nga ylli) në 10 AU është vetëm 3.99 km/s. Anija ka 10 km/s, pra nuk është e
+lidhur me yllin. Nëse nuk bëjmë asgjë, ajo bie drejt yllit, kalon pranë tij dhe ikën përsëri në
+hapësirë.
+
+Kur arrin te orbita e planetit b, shpejtësia e saj është rreth 117.9 km/s, ndërsa shpejtësia e
+ikjes atje është 117.5 km/s. Pra anija ka pak energji të tepërt dhe duhet ta humbasë që të
+mbetet në sistem. Kjo quhet "kapje" (capture). Kapja mund të bëhet falas, me një kalim pranë një
+planeti (shih seksionin 4), ose me karburant.
+
+
+------------------------------------------------------------------------------------------
+4. SI LËVIZ ANIJA: MODELI MGA-1DSM
+------------------------------------------------------------------------------------------
+
+MGA-1DSM do të thotë "Multiple Gravity Assist with one Deep Space Manoeuvre per leg": shumë
+kalime me asistencë gravitacionale, me një ndezje motori në hapësirë të thellë për çdo segment.
+Ky është një model standard për projektimin e misioneve hapësinore (pykep e ka të gatshëm).
+
+Rregullat e lëvizjes:
+
+a) Mes ngjarjeve, anija lëviz vetëm nën gravitetin e yllit, sipas ligjeve të Keplerit (në elipsë
+   ose në hiperbolë). Graviteti i një planeti ndikon vetëm gjatë kalimit pranë tij. Ky përafrim
+   quhet "patched conics" (konike të ngjitura).
+
+b) Segmenti i parë (nga pika e nisjes te planeti i parë) është një "problem i Lambertit": dimë
+   pikën e nisjes, pikën e mbërritjes (ku do të jetë planeti në datën e mbërritjes) dhe kohën e
+   udhëtimit T0, dhe kërkojmë orbitën që i lidh. Kjo orbitë kërkon një shpejtësi të caktuar në
+   nisje. Nëse madhësia e saj nuk është 10 km/s, diferenca paguhet me karburant:
+        ΔV0 = | |v_nisjes| - 10 km/s |
+   Drejtimi i nisjes nuk kushton asgjë, sepse e zgjedhim vetë.
+
+c) Te çdo planet bëhet një kalim pranë (flyby). Shpejtësia e anijes në raport me planetin (v∞)
+   nuk ndryshon në madhësi, por graviteti i planetit ia kthen drejtimin me një kënd δ. Sa më
+   afër kalojmë (rp) dhe sa më i rëndë planeti, aq më i madh është këndi:
+        e = 1 + rp · v∞² / μ_planetit          δ = 2 · arcsin(1 / e)
+   ku μ = G · (masa e planetit). Rrafshi në të cilin kthehet shpejtësia zgjidhet me këndin β.
+   Kalimi pranë është FALAS, por e ndryshon shpejtësinë e anijes në raport me yllin, pra edhe
+   orbitën e saj. Në kodin e garës rp matet në rreze të Tokës (6378 km) për të gjithë planetët.
+
+d) Pas kalimit, anija fluturon pa motor për η·T ditë, ku η është një thyesë midis 0.001 dhe
+   0.999 dhe T është kohëzgjatja e segmentit. Në atë pikë motori ndizet një herë (DSM). Pjesa e
+   dytë e segmentit është përsëri një problem i Lambertit: nga pika e DSM-së te planeti tjetër,
+   për (1 - η)·T ditë. Kostoja e DSM-së është diferenca midis shpejtësisë që kërkon kjo orbitë
+   dhe shpejtësisë që anija ka në atë pikë. Nëse orbita pas kalimit e çon anijen vetë te planeti
+   tjetër në kohën e duhur, DSM-ja është 0 (segment "balistik", pa karburant).
+
+e) ΔV totale = ΔV0 + shuma e 6 DSM-ve.       Koha totale = T0 + T1 + T2 + T3 + T4 + T5 + T6.
+
+Skema e një udhëtimi:
+
+   nisja në 10 AU, 10 km/s
+        |
+        |  segmenti 1: Lambert për T0 ditë (kostoja ΔV0)
+        v
+   planeti 1 --(kalim pranë: β, rp, falas)--> fluturim i lirë η·T --> DSM (karburant)
+                                                                        |
+                                                 Lambert, (1-η)·T ditë  |
+                                                                        v
+   planeti 2 --(kalim pranë)--> ... --> planeti 3 --> ... --> planeti 7 = fundi
+
+
+------------------------------------------------------------------------------------------
+5. VEKTORI I VENDIMEVE (34 NUMRAT)
+------------------------------------------------------------------------------------------
+
+Një zgjidhje është një listë me 34 numra:
+
+   Pozicioni        Emri     Kuptimi                                        Kufijtë
+   1                u        drejtimi i nisjes (gjatësia gjeografike)       0 ... 1
+   2                v        drejtimi i nisjes (gjerësia gjeografike)       0.25 ... 0.75
+   3                T0       kohëzgjatja e segmentit të parë                5 ... 2000 ditë
+   4, 8, ..., 24    β        rrafshi i kalimit pranë planetit               0 ... 2π
+   5, 9, ..., 25    rp/rP    largësia më e vogël nga planeti                1.1 ... 100
+   6, 10, ..., 26   η        kur ndizet motori (thyesë e segmentit)         0.001 ... 0.999
+   7, 11, ..., 27   T        kohëzgjatja e segmentit drejt planetit tjetër  5 ... 2000 ditë
+   28 ... 34        s0..s6   radha e planetëve (0 = b, 1 = c, ..., 6 = h)   një permutacion
+
+Shënime:
+  - Pika e nisjes: θ = 2π·u dhe φ = arccos(2v - 1) - π/2. Kufiri v ∈ [0.25, 0.75] do të thotë
+    që gjerësia gjeografike e nisjes është brenda ±30°.
+  - Pozicionet 4 deri 27 janë 6 blloqe [β, rp/rP, η, T], një bllok për çdo kalim pranë planetit,
+    sipas radhës së vizitës. rp/rP matet në rreze të Tokës.
+  - Gjithsej: 3 + 6·4 = 27 numra realë dhe 7 numra të plotë = 34.
+
+Shembull (zgjidhja jonë pa karburant): radha b, c, g, f, d, e, h; T0 = 1499.7 ditë; segmentet e
+tjera zgjasin 162.0, 55.7, 39.0, 27.9, 28.5 dhe 29.6 ditë. Koha totale 1842.5 ditë, ΔV = 0.
+
+
+------------------------------------------------------------------------------------------
+6. KUFIZIMET
+------------------------------------------------------------------------------------------
+
+Kufizimet zyrtare:
+  1. Kufizimi i barazisë: radha s0..s6 duhet të jetë një permutacion, pra çdo planet vizitohet
+     saktësisht një herë. Kodi llogarit (numri i planetëve të ndryshëm) - 7, që duhet të jetë 0.
+  2. Kufizimi i mosbarazisë: anija nuk duhet të kalojë kurrë më afër yllit se 834,840 km. Për çdo
+     pjesë fluturimi të lirë, kodi kontrollon nëse anija kalon nëpër periapsin e saj (pika më e
+     afërt me yllin) dhe sa larg yllit është ai. Vlera që kthehet është
+        834,840 km - (largësia e periapsit)
+     dhe duhet të jetë ≤ 0.
+  3. Çdo numër duhet të jetë brenda kufijve të tabelës së seksionit 5.
+
+Rregullat tona shtesë, më të rrepta se të ESA-s, për siguri:
+  - në dorëzim kërkojmë të paktën 1000 km rezervë nga kufiri i yllit (gjatë kërkimit: 100 km);
+  - filtri i qëndrueshmërisë numerike (seksioni 11.10).
+
+
+------------------------------------------------------------------------------------------
+7. DY OBJEKTIVAT DHE FRONTI I PARETOS
+------------------------------------------------------------------------------------------
+
+Minimizojmë njëkohësisht dy gjëra: ΔV-në totale (m/s) dhe kohën totale (ditë).
+
+Dominimi: zgjidhja A "dominon" zgjidhjen B nëse A nuk është më e keqe se B në asnjërin objektiv
+dhe është më e mirë në të paktën njërin. Zgjidhjet që nuk i dominon asnjë zgjidhje tjetër
+formojnë "frontin e Paretos". Vetëm ato ia vlen të dorëzohen.
+
+Në problemin tonë fronti ka formë shkallësh: koha zbret me hapa kur shtojmë karburant. Arsyeja
+është se udhëtimi mund të përfundojë vetëm në disa "dritare" kohore të veçanta, kur planetët
+janë në vendin e duhur. Prandaj koha nuk zbret në mënyrë të vazhdueshme.
+
+Tre shembuj nga zgjidhja aktuale:
+
+   ΔV (m/s)   Koha (ditë)   Ku harxhohet karburanti
+   0.0        1842.5        askund: ΔV0 = 0 dhe të gjitha DSM-të = 0
+   1047.2     1660.7        314 m/s në nisje (për të mbërritur më herët),
+                            708 m/s DSM në segmentin b→c, 25 m/s në segmentin c→g
+   2395.0     1524.9        1396 m/s në nisje, 981 m/s DSM në segmentin b→c,
+                            rreth 18 m/s në segmentet e tjera
+
+
+------------------------------------------------------------------------------------------
+8. SI LLOGARITEN PIKËT: HIPERVËLLIMI
+------------------------------------------------------------------------------------------
+
+Pika e referencës është R = (2500 m/s, 4000 ditë). Çdo zgjidhje (ΔV, T) me ΔV < 2500 dhe
+T < 4000 "mbulon" drejtkëndëshin nga vetja deri te R. Hipervëllimi (HV) është sipërfaqja e
+bashkimit të të gjithë këtyre drejtkëndëshave. Sa më shumë pika "poshtë majtas" (pak karburant,
+pak kohë), aq më e madhe është sipërfaqja.
+
+   koha (ditë)
+   4000 +----------------------------------------------+  R = (2500 m/s, 4000 ditë)
+        |##############################################|
+        |##############################################|
+        |####### kjo sipërfaqe = pikët (HV) ###########|
+        |##############################################|
+   1842 *-------+######################################|
+                *----------+###########################|
+                           *------------+##############|
+                                        *-----------+##|
+   1525                                             *--+
+        0                                           2500      ΔV (m/s)
+
+        * = një zgjidhje e dorëzuar. Sipërfaqja me # është ajo që numërohet.
+
+Formula në 2D: renditim pikat e frontit sipas ΔV, nga e vogla te e madhja. Atëherë
+    HV = Σ (ΔV(i+1) - ΔV(i)) · (4000 - T(i)),     ku për pikën e fundit merret ΔV(n+1) = 2500.
+
+Shembull: vetëm zgjidhja pa karburant (0 m/s, 1842.5 ditë) jep
+    HV = 2500 · (4000 - 1842.5) = 5,393,750.
+Pra kjo zgjidhje e vetme sjell 5.39 milionë pikë. 99 zgjidhjet e tjera shtojnë rreth 489,000
+pikë, deri në 5,882,523. Kur fronti ka shumë pika, përmirësimi i një pike vlen afërsisht:
+    (gjerësia e hapit të saj në ΔV) × (ditët e fituara).
+Prandaj pikët rriten më shumë aty ku fronti ka hapa të gjerë (shih "levën", seksioni 11.8).
+
+Lejohen deri në 100 vektorë. Pishina jonë aktuale e zgjidhjeve ka 890 pika jo të dominuara; të
+gjitha së bashku do të jepnin 5,882,564. Programimi dinamik zgjedh 100 më të mirat dhe humb vetëm
+rreth 40 pikë (5,882,523).
+
+
+------------------------------------------------------------------------------------------
+9. PSE PROBLEMI ËSHTË I VËSHTIRË
+------------------------------------------------------------------------------------------
+
+1. Vendime diskrete dhe të vazhdueshme bashkë. Ka 7! = 5040 radhë të mundshme të planetëve, dhe
+   për secilën 27 numra realë.
+
+2. Kaosi. Një ndryshim prej 1 m/s afër periapsit e zhvendos kalimin e ardhshëm pranë yllit me
+   rreth 1 milion km (10^9 m). Pra ndryshimet e vogla në fillim i prishin plotësisht segmentet e
+   mëvonshme. Metodat me gradient (me derivate) nuk funksionojnë mbi gjithë vektorin.
+
+3. Dritare kohore të ngushta. Planetët sillen rreth yllit çdo 1.5 deri 19 ditë, ndërsa segmentet
+   zgjasin 15 deri 160 ditë. Anija duhet të mbërrijë kur planeti është aty. Nëse mbërrin një
+   periudhë të planetit b (1.51 ditë) më herët, gjithçka ndryshon. Kështu zgjidhjet e mira
+   formojnë shumë "ishuj" të vegjël dhe të ndarë, jo një luginë të madhe.
+
+4. Singularitetet e Lambertit. Kur këndi i transferimit të një harku është afër 0°, 180° ose
+   360°, zgjidhja e Lambertit mund të "kërcejë" në një degë tjetër nga gabime rrumbullakimi.
+   Shembull real: një zgjidhje kaloi nga 1964 në 6668 m/s me një ndryshim relativ prej 10^-14 në
+   hyrje.
+
+5. Kufizimi i yllit. Shumë trajektore interesante kalojnë shumë afër yllit dhe janë të ndaluara.
+
+6. Dy objektiva. Nuk kërkojmë një pikë të vetme, por 100 pika të mira në gjithë gamën.
+
+7. Kostoja e llogaritjes. Kërkimi ka nevojë për miliona vlerësime segmentesh, dhe kodi origjinal
+   është relativisht i ngadaltë për këtë.
+
+
+------------------------------------------------------------------------------------------
+10. ÇFARË MËSUAM NGA FIZIKA E PROBLEMIT
+------------------------------------------------------------------------------------------
+
+- Mbërritja pa karburant kërkon T0 rreth 1497 deri 1500 ditë (zgjidhja jonë pa karburant ka
+  T0 = 1499.7). Çdo ditë më herët kushton rreth 8.5 deri 12 m/s karburant në nisje.
+
+- Vetëm planetët b dhe c (të rëndë dhe shumë afër yllit) mund ta kapin anijen. Planetët d, e dhe
+  h janë shumë të lehtë ose shumë të ngadaltë: pas kalimit pranë tyre, orbita do të zgjaste 560
+  deri 14,000 ditë. Të gjitha 100 zgjidhjet tona nisin me b → c → g, pastaj vjen një radhë e d,
+  e, f, h (26 radhë të ndryshme). Më e shpeshta është b c g f e d h (14 herë).
+
+- Pas kapjes, segmenti b→c zgjat 62 deri 162 ditë (mesatarisht rreth 83). Çdo kalim i mëtejshëm
+  heq pak energji orbitale (rreth 150–250 km²/s²), prandaj segmentet shkurtohen. Vlerat e mesme
+  te zgjidhja aktuale: 83 → 37 → 30 → 23 → 22.5 → 19 ditë.
+
+- Kalimet pranë planetëve bëhen pothuajse gjithmonë sa më afër që lejohet (vlera e mesme e rp
+  është 1.18, minimumi i lejuar 1.1 rreze të Tokës), sepse kështu drejtimi kthehet më shumë.
+
+- Zgjidhjet e shpejta harxhojnë karburant në dy vende: (1) në nisje, që të mbërrijnë më herët,
+  dhe (2) në një DSM të madhe në segmentin b→c, e cila e shkurton orbitën e parë të gjatë
+  ("shkurtore me motor"). DSM-ja afër periapsit kursen rreth 7 m/s për çdo ditë të fituar, pra
+  është më e lirë se mbërritja edhe më herët.
+
+- Fronti është shkallë. Një familje trajektoresh përfundon vetëm në dritare të veçanta. Nëse
+  mbërrijmë te b një "slot" prej 1.51 ditësh më herët (periudha e b), udhëtimi përfundon brenda
+  0.1 dite në të njëjtën kohë, por kushton rreth 13.6 m/s më shumë.
+
+- Koha që mbetet pas mbërritjes te një planet është pothuajse një shumëfish fiks i "periudhës së
+  kapjes" atje (3.1 deri 4.0 herë pas segmentit të parë). Këtë vëzhgim e përdor lotaria (11.7).
+
+
+------------------------------------------------------------------------------------------
+11. ALGORITMET QË PËRDORËM DHE PSE
+------------------------------------------------------------------------------------------
+
+Rruga e përgjithshme:
+
+   kopje e shpejtë e kodit të vlerësimit (11.1)
+        |
+        v
+   beam search segment pas segmenti (11.2), me rrjetë + Nelder–Mead për çdo segment (11.3)
+   dhe heuristikën e kapjes (11.4)  -->  shumë ekzekutime bashkohen në një pishinë zgjidhjesh
+        |
+        v
+   përmirësim: rafinim (11.5), lustrim zinxhir (11.6), lotari (11.7), zgjedhje sipas levës (11.8)
+        |
+        v
+   verifikim me kodin e ESA-s + filtri i qëndrueshmërisë (11.10) + 100 më të mirat (11.9)
+        |
+        v
+   submission.json
+
+
+11.1 KOPJA E SHPEJTË E KODIT TË VLERËSIMIT (fast_eval.py, scalar.py) — NUMBA
+
+Çfarë bën:
+  E rishkruam të njëjtën matematikë të kodit të ESA-s në Python dhe e kompilojmë me Numba. Numba
+  është një kompilues "just-in-time" që e kthen kodin Python në kod makinë, me shpejtësi afër
+  C-së, dhe lejon punë paralele në shumë bërthama (prange). Kopja përmban:
+   - zgjidhësin e problemit të Lambertit me metodën e Izzo-s (iteracione Householder), të njëjtën
+     metodë që përdor pykep;
+   - përhapjen e orbitës me koeficientët e Lagranzhit, ku ekuacioni i Keplerit zgjidhet me metodën
+     e Njutonit të mbrojtur me ndarje në gjysmë (bisection), që të mos dështojë kurrë;
+   - formulën e kalimit pranë planetit dhe llogaritjen e elementeve orbitale për kontrollin e
+     largësisë nga ylli.
+  scalar.py ka versione edhe më të shpejta të këtyre funksioneve, pa krijuar vargje të
+  përkohshme në memorie, për ciklet ku kërkimi kalon më shumë kohë.
+
+Pse:
+  - Kërkimi bën miliona vlerësime segmentesh; shpejtësia vendos sa larg arrijmë. Kopja jonë është
+    4–5 herë më e shpejtë se udp.fitness, dhe scalar.py e shpejton edhe rreth 2 herë.
+  - E testuam me 20,000 vektorë të rastit kundrejt pykep-it: gabimi relativ maksimal i ΔV është
+    rreth 1e-7 (fast_eval.py e kontrollon këtë sa herë ekzekutohet). Gjatë testimit gjetëm dhe
+    rregulluam 2 gabime në kopjen tonë: një term të gabuar në kohën e fluturimit të Lambertit dhe
+    një zgjidhës Kepleri që dështonte për disa hyrje.
+  - Rregull i hekurt: pikët përfundimtare llogariten GJITHMONË me kodin origjinal (pykep), jo me
+    kopjen.
+
+
+11.2 KËRKIMI "BEAM SEARCH" SEGMENT PAS SEGMENTI (search.py, funksioni run)
+
+Ideja: nuk e optimizojmë gjithë vektorin me 34 numra njëherësh. E ndërtojmë udhëtimin hap pas
+hapi. Një "gjendje" është momenti kur anija sapo ka mbërritur te një planet: data, pozicioni,
+shpejtësia hyrëse, ΔV-ja dhe koha e grumbulluar deri tani, dhe cilët planetë janë vizituar.
+
+Hapat:
+  1. Niveli 0: krijojmë 400,000 segmente të para të rastit (drejtimi u, v; T0 midis 1240 dhe
+     1530 ditësh; planeti i parë b, c, f ose g) dhe llogaritim ΔV0 me Lambert.
+  2. Çdo nivel: çdo gjendje zgjerohet drejt çdo planeti të pavizituar (seksioni 11.3 tregon si
+     gjendet segmenti). Kështu lindin gjendjet "fëmijë".
+  3. Zgjedhja (kjo është "rrezja", beam): gjendjet ndahen në "kosha" sipas ΔV-së së grumbulluar,
+     me gjerësi 50 m/s. Në çdo kosh mbahen vetëm 6 më të mirat (12 në nivelin 0), të renditura
+     sipas: koha deri tani + vlerësimi i kohës që mbetet (heuristika e kapjes, 11.4). Për
+     diversitet mbahen jo më shumë se 2 gjendje për çdo kombinim (planeti aktual, bashkësia e
+     planetëve të vizituar).
+  4. Pas 6 niveleve kemi udhëtime të plota.
+
+Pse:
+  - Problemi ka strukturë natyrore sekuenciale: ΔV-ja dhe koha thjesht mblidhen segment pas
+    segmenti. Ky është rast tipik për kërkim në pemë ose programim dinamik.
+  - Koshat e ΔV-së i mbajnë gjallë zgjidhjet në gjithë gamën e karburantit, kështu që një kërkim
+    i vetëm prodhon gjithë frontin e Paretos. Kjo i ngjan metodës "ε-constraint" (për çdo nivel
+    karburanti, kërkojmë kohën më të mirë).
+  - "Beam search" është një version i kufizuar i kërkimit në gjerësi: në vend që t'i mbajë të
+    gjitha degët (do të ishin miliarda), mban vetëm më të mirat në çdo nivel. Kujtesa dhe koha
+    mbeten nën kontroll.
+  - Kaosi nuk na pengon, sepse çdo segment optimizohet duke nisur nga gjendja e saktë ku mbaroi
+    segmenti i mëparshëm.
+
+Dobësia: është "lakmues" (greedy): një gjendje e hedhur herët nuk kthehet më. Prandaj e
+ekzekutuam me shumë fara të rastit (seeds) dhe pastaj përmirësuam rezultatet me rafinim.
+
+
+11.3 OPTIMIZIMI I NJË SEGMENTI: RRJETË FILLESTARE + NELDER–MEAD (search.expand)
+
+Për një gjendje te planeti p dhe planetin e radhës q:
+  1. Provojmë 24 vlera të β × 9 vlera të rp (në shkallë logaritmike nga 1.1 deri 100), me pak
+     zhurmë të rastit.
+  2. Për secilën llogaritim orbitën pas kalimit, pa motor. Nëse orbita është e mbyllur dhe e pret
+     rrezen e orbitës së q, llogaritim momentet kur e pret (dy herë në çdo rrotullim), për disa
+     rrotullime. Këto janë kohëzgjatje "natyrore" të segmentit, ku DSM-ja pritet afër zeros.
+  3. Shtojmë "shkurtore me motor": 0.65 dhe 0.8 e kohës së kryqëzimit të parë, me një ndezje
+     motori shumë herët (η rreth 0 deri 0.02).
+  4. Çdo kandidat vlerësohet saktë (sa DSM duhet). I renditim në dy mënyra të ndërthurura: sipas
+     DSM-së, dhe sipas DSM + 8·T (kjo favorizon shkurtoret).
+  5. Marrim 12 kohëzgjatjet më të mira të ndryshme (të paktën 0.5 ditë larg njëra-tjetrës) dhe
+     secilën e lustrojmë me Nelder–Mead në 4 ndryshore (β, rp, η, T), brenda dritares
+     T ± max(2 ditë, 10%), duke minimizuar
+          kostoja = DSM + λ · T
+     ku λ zgjidhet rastësisht nga {0, 1, 3, 8, 25} m/s për ditë. λ tregon sa "vlen" një ditë në
+     karburant: me λ = 0 kërkojmë segmentin më të lirë, me λ = 25 segmentin më të shpejtë. Kështu
+     marrim segmente për pjesë të ndryshme të frontit. Nelder–Mead ekzekutohet dy herë, herën e
+     dytë me hapa 5 herë më të vegjël.
+  6. Hedhim poshtë segmentet që shkelin kufizimin e yllit (rezervë më pak se 100 km) ose që kanë
+     një hark Lamberti brenda rreth 0.1° nga 0°, 180° ose 360° (|sin| < 0.002).
+
+Ndryshoret shndërrohen në intervalin [0, 1] (rp në shkallë logaritmike), që hapat e Nelder–Mead
+të jenë të krahasueshëm për të katër ndryshoret.
+
+Çfarë është Nelder–Mead: një metodë optimizimi pa derivate. Mban një "simpleks" (në 4 dimensione
+janë 5 pika) dhe e lëviz me reflektime, zgjerime, ngushtime dhe tkurrje, gjithmonë duke hequr
+pikën më të keqe, derisa simpleksi të tkurret rreth një minimumi.
+
+Pse Nelder–Mead:
+  - ka vetëm 4 ndryshore, ku kjo metodë punon shumë mirë;
+  - nuk kërkon derivate; funksioni ka "thyerje" (Lamberti, kufizimet) ku derivatet janë të
+    pabesueshme;
+  - është i thjeshtë, i shpejtë dhe i qëndrueshëm ndaj zhurmës numerike.
+Pse rrjeta fillestare: funksioni ka shumë lugina të ndara (një për çdo kryqëzim dhe rrotullim).
+Një metodë lokale si Nelder–Mead gjen vetëm luginën ku niset, prandaj i japim pika nisjeje të
+mira me arsye fizike.
+
+
+11.4 HEURISTIKA E KAPJES (search.capture_period)
+
+Çfarë bën: për një gjendje të papërfunduar, llogarit periudhën më të shkurtër të orbitës që mund
+të arrihet me kalimin pranë planetit aktual, pa motor (provon 24 β × 3 vlera të rp). Meqë çdo
+segment i mëvonshëm zgjat rreth një periudhë orbitale, kjo jep një vlerësim të kohës që mbetet.
+Gjendjet renditen sipas "koha deri tani + h".
+
+Pse: pa këtë, beam-i do të preferonte gjendje që janë të shpejta tani, por që mbeten të bllokuara
+në orbita të gjata më vonë. Kjo është e njëjta ide si heuristika e algoritmit A* (një vlerësim i
+kostos që mbetet).
+
+
+11.5 RAFINIMI RRETH ZGJIDHJEVE MË TË MIRA (refine.py, search.run_local, search.run_suffix)
+
+Pasi bashkojmë shumë ekzekutime në një pishinë (pool), marrim trajektoret më të mira (shtresat e
+para jo të dominuara; kapërcejmë kopjet pothuajse të njëjta, pra me të njëjtën radhë dhe T0 brenda
+një dite) dhe i përmirësojmë me këto mënyra:
+
+  local:DT   mbajmë radhën e planetëve, ndryshojmë pak segmentin e parë (u dhe v me pak zhurmë,
+             T0 ± DT ditë) dhe e kërkojmë çdo segment nga e para me rrjetën e seksionit 11.3.
+             Gjendjet mbahen në kosha prej 25 m/s, 8 për kosh, deri në 3 për çdo trajektore bazë.
+  warm:DT    "nisje e ngrohtë": çdo segment lustrohet duke nisur nga vlerat e vetë trajektores bazë
+             (β, rp, η, T), me λ në {0, 3, 8, 25}. Shumë më lirë, sepse ndjek një dritare kohore
+             që dihet se funksionon, në vend që ta rizbulojë.
+  warmx:DT   si warm, me 6 vende shtesë eksplorimi për çdo segment.
+  suffix:K   mbajmë saktësisht K segmentet e para dhe i kërkojmë të tjerat nga e para, me radhë të
+             lirë planetësh (në një beam të vogël). "Fati" është te segmenti i parë, kështu që e
+             ruajmë atë dhe ndryshojmë pjesën tjetër.
+  scan:K     si suffix, por segmenti K+1 fillimisht "hartëzohet" mbi 30 kohëzgjatje, nga 0.3 deri
+             1.05 herë kohëzgjatja e tij (funksioni expand_scan, 16 nisje të rastit + segmenti
+             bazë për çdo kohëzgjatje), për të gjetur shkurtore të thella me motor.
+  :lev       (shtuar në nëntor 2026) bazat zgjidhen sipas "levës" së hipervëllimit (11.8), jo sipas
+             ΔV-së më të vogël.
+  :LO-HI     bazat kufizohen në një gamë ΔV-je, p.sh. :0-1000.
+  compact:N  mban vetëm N pikat e shtresave të para jo të dominuara (kështu ndërtohet pishina).
+
+Pse: zgjidhjet e mira janë të grumbulluara pranë njëra-tjetrës, në të njëjtat dritare kohore. Një
+ndryshim i vogël i një trajektoreje të mirë shpesh jep një fqinj pak më të mirë. Kjo është ideja e
+"kërkimit lokal" ose "kërkimit në fqinjësi". Ndryshimet e ngushta (T0 ± 1–3 ditë) dhanë më
+shumë.
+
+
+11.6 LUSTRIMI ZINXHIR (polish.py, search.chain_polish)
+
+Çfarë bën: i rioptimizon segmentet me radhë, nga i pari te i gjashti, secilin me Nelder–Mead duke
+nisur nga vlerat e tij aktuale (T ± 2 ditë), për λ në {0, 3, 8, 25}. Pasi ndryshon segmenti k,
+segmenti k+1 nis nga gjendja e re e mbërritjes, kështu që segmentet e mëvonshme "thithin"
+ndryshimet e mëparshme. Kjo i largon segmentet edhe nga singularitetet e Lambertit dhe shpëton
+zgjidhje të brishta.
+
+Pse: është si "zbritja sipas koordinatave" (coordinate descent), por e renditur sipas kohës.
+Funksionon edhe me kaosin, sepse çdo segment rizgjidhet pasi ndryshon paraardhësi i tij.
+
+
+11.7 "LOTARIA" ME KRASITJE SIPAS FRONTIT (lottery.py)
+
+Vëzhgimi: te trajektoret e frontit, koha që mbetet pas mbërritjes te planeti K është pothuajse
+një shumëfish fiks ρ i periudhës së kapjes h atje (p.sh. 3.1 deri 4.0 herë pas segmentit të
+parë). Pra një trajektore e papërfunduar mund të gjykohet herët:
+     koha përfundimtare ≈ T + ρ · h
+
+Çdo "tufë" (batch):
+  1. krijon shumë mbërritje të reja te b (u i rastit, v rreth 0.5, T0 midis 1280 dhe 1500 ditësh)
+     dhe mban ato ku kalimi pranë b mund ta kapë anijen (h < 200 ditë);
+  2. për secilën, harton segmentin b → c mbi dritare 2-ditore nga 40 deri 170 ditë, përfshirë
+     shkurtoret e thella me motor;
+  3. mban vetëm nyjet ku T + 3.5·h e mund frontin aktual në atë nivel ΔV-je;
+  4. secilën nyje e plotëson me një beam të vogël të vetin (radhë e lirë e planetëve). Në çdo
+     nivel hedh menjëherë çdo gjendje që nuk mund ta mundë frontin as me fatin më të mirë që është
+     parë ndonjëherë (ρ-ja më e vogël e parë, shumëzuar me 0.98).
+
+Pse: kjo është një ide e tipit "degëzim dhe kufizim" (branch and bound): llogaritjet harxhohen
+vetëm te degët që ende mund ta rrisin pikëzimin. Rreth 1 nyje në 150 përfundon në front ose
+poshtë tij, me rreth 15 nyje në sekondë në 4 bërthama. Lotaria e çoi rezultatin nga 5.855 në
+5.865 milionë.
+
+
+11.8 ZGJEDHJA SIPAS "LEVËS" SË HIPERVËLLIMIT (refine.leverage)
+
+Çfarë bën: për çdo pikë të frontit llogarit sipërfaqen e drejtkëndëshit bosh midis saj dhe
+fqinjit (hapi në ΔV × hapi në kohë). Kjo tregon sa hipervëllim mund të fitohet nëse gjejmë një
+trajektore më të mirë aty. Bazat për rafinim merren duke filluar nga leva më e madhe.
+
+Pse: pikët rriten vetëm aty ku ka hapësirë bosh nën shkallët; hapat e mëdhenj kanë potencialin më
+të madh. Raundet me këtë zgjedhje, bashkë me tufa lotarie, e çuan rezultatin nga 5,864,979 në
+5,881,578 në rreth 80 minuta me 16 fije.
+
+
+11.9 HIPERVËLLIMI DHE ZGJEDHJA E 100 PIKAVE MË TË MIRA (hv.py)
+
+  - Hipervëllimi në 2D: renditim pikat sipas ΔV-së dhe mbledhim drejtkëndëshat (formula në
+    seksionin 8). Kompleksiteti është O(n log n).
+  - Fronti: pikat jo të dominuara gjenden me një kalim të vetëm pas renditjes.
+  - Shtresat jo të dominuara: heqim frontin, gjejmë frontin e ri, e kështu me radhë. Përdoren për
+    pishinën dhe për zgjedhjen e bazave.
+  - Zgjedhja e 100 pikave më të mira nga n pikat e frontit (sot n = 890) bëhet me programim
+    dinamik të saktë:
+        dp[j][i] = HV-ja më e mirë me j pika të zgjedhura, kur pika më e majtë është i.
+    Kalimi te pika tjetër e zgjedhur l > i shton (ΔV(l) - ΔV(i)) · (4000 - T(i)).
+    Kompleksiteti është O(k · n²), pra rreth 100 × 890² ≈ 79 milionë veprime, të vektorizuara me
+    numpy: disa sekonda. hv.py e kontrollon këtë kundrejt kërkimit të plotë (provon të gjitha
+    kombinimet) në fronte të vogla të rastit.
+
+Pse e saktë: në 2D problemi ka këtë strukturë të renditur, kështu që zgjidhja optimale gjendet
+saktë dhe lirë. Një metodë lakmuese (p.sh. heqja me radhë e pikës më pak të vlefshme) mund të
+humbasë pikë.
+
+
+11.10 FILTRI I QËNDRUESHMËRISË NUMERIKE (make_submission.py)
+
+Meqë dinamika është kaotike, i njëjti vektor mund të japë rezultat pak të ndryshëm në kompjuterin
+e ESA-s (procesor ose kompilues tjetër, pra rrumbullakim tjetër). Prandaj, para dorëzimit:
+  1. çdo zgjidhje vlerësohet me kodin origjinal (pykep): duhet të jetë permutacion, brenda
+     kufijve, dhe me të paktën 1000 km rezervë nga kufiri i yllit;
+  2. asnjë hark Lamberti nuk lejohet afër këndit 0°, 180° ose 360° (|sin| ≥ 0.001);
+  3. u shtojmë 27 numrave realë një zhurmë relative prej 10^-13, 6 herë me radhë: ΔV-ja duhet të
+     ndryshojë më pak se 1 m/s, koha më pak se 10^-6 ditë, dhe rezerva nga ylli duhet të mbetet
+     të paktën 500 km;
+  4. vetëm pastaj zgjidhen 100 më të mirat dhe hipervëllimi llogaritet me pygmo.
+
+Ky filtër kushtoi rreth 4,000 pikë, por asnjë vektor i brishtë nuk dorëzohet. Dorëzimi 5,864,979
+u kontrollua edhe me Python 3.8 + pykep 2.6.0 (mjedisi zyrtar) dhe dha të njëjtin hipervëllim.
+Dorëzimet më të reja janë kontrolluar me pykep 2.6.4.
+
+
+11.11 FUSHATA E BUTË QË NUK E NXEH CPU-NË (campaign.py, run.bat)
+
+Çfarë bën: ekzekuton me radhë këto raunde: warm:0.5, warm:1, warm:2, warm:4, warm:2 vetëm në
+0–1000 m/s, suffix:1, scan:1, suffix:2 (të gjitha me :lev) dhe një tufë lotarie; pastaj fillon
+përsëri nga e para.
+  - Çdo raund i përfunduar futet menjëherë në runs/pool.npz (shtresat e para jo të dominuara,
+    3000 pika). Skedari shkruhet fillimisht si skedar i përkohshëm dhe pastaj zëvendësohet me një
+    hap të vetëm (atomik), që ndalimi të mos e dëmtojë kurrë.
+  - Nxehtësia mbahet e ulët me katër mjete: vetëm --threads fije (parazgjedhja është një e katërta
+    e CPU-së, 4 në këtë laptop); prioritet "idle", që programet e tjera të kenë përparësi;
+    "efficiency mode" i Windows 11 (EcoQoS), që e ul frekuencën e procesorit (e njëjta punë zgjati
+    6.3 s në vend të 4.4 s); dhe pushim pas çdo raundi (--rest, parazgjedhja 0.5 e kohës së
+    raundit). Matëm rreth 14% ngarkesë mesatare të CPU-së (27% maksimumi).
+  - Në fund (kur mbaron koha ose me Ctrl+C), nëse pishina u përmirësua, submission.json dhe
+    front.npz rindërtohen dhe verifikohen me kodin e ESA-s.
+
+Pse një përzierje operatorësh: asnjë operator nuk është më i miri gjithmonë. Raundet warm janë të
+lira dhe japin pak por shpesh; scan dhe suffix japin më rrallë, por më shumë; lotaria gjen familje
+të reja trajektoresh.
+
+
+------------------------------------------------------------------------------------------
+12. ÇFARË PROVUAM DHE NUK FUNKSIONOI
+------------------------------------------------------------------------------------------
+
+  - Lustrimi me gradient (SLSQP) i gjithë vektorit: dështoi plotësisht për shkak të kaosit.
+  - "Basin hopping" në nivel segmenti: nuk gjeti asgjë më të mirë.
+  - Kërkimi i plotë për segment (150 kandidatë në vend të 12): nuk gjeti asgjë përtej 12 më të
+    mirëve.
+  - Segmente të para më të lira për të njëjtin udhëtim: fitimi më i madh ishte 0.1 m/s.
+  - Ndezje motori më të thella afër periapsit (efekti Oberth): pa përfitim.
+  - Planet i parë tjetër nga b ose c: nuk funksionon (shih seksionin 10).
+  - Lirimi i pragjeve të qëndrueshmërisë: nuk fitoi asgjë.
+  - Më shumë beam-e globale të rastit: ngecën, me rreth +100 pikë për raund.
+
+
+------------------------------------------------------------------------------------------
+13. A MUND TË PËRDORNIM ALGORITME TË TJERA?
+------------------------------------------------------------------------------------------
+
+Po. Ky problem mund të sulmohet në shumë mënyra. Më poshtë janë më të rëndësishmet, me anët e
+mira (+) dhe të këqija (-), dhe pse zgjodhëm rrugën tonë. Vlerësimet për metodat që nuk i
+provuam janë pritshmëri, jo rezultate të matura.
+
+13.1 Algoritme evolucionare shumë-objektivëshe mbi gjithë vektorin (NSGA-II, MOEA/D,
+     SMS-EMOA, NSPSO)
+  Si funksionojnë: mbajnë një popullatë zgjidhjesh, i "kryqëzojnë" dhe i "mutojnë" si në
+  evolucion, dhe i renditin sipas dominimit të Paretos. pygmo i ka të gatshme dhe ato punojnë
+  drejtpërdrejt me kodin e ESA-s.
+  + Të thjeshta për t'u nisur; trajtojnë dy objektivat drejtpërdrejt; nuk kërkojnë njohuri
+    fizike.
+  - Kaosi: një mutacion i vogël në segmentin e parë i prish të gjitha segmentet e tjera, kështu që
+    shumica e vlerësimeve humbasin. Radha e planetëve kërkon operatorë të veçantë për
+    permutacione. Presim që të ngecnin shumë poshtë rezultatit tonë, edhe me shumë më tepër
+    vlerësime.
+
+13.2 Optimizues globalë me një objektiv, për një radhë fikse planetësh (Differential Evolution,
+     jDE, CMA-ES, PSO, Monotonic Basin Hopping)
+  Si: fiksojmë radhën (p.sh. b c g f e d h), i bashkojmë dy objektivat në një (p.sh. ΔV + λ·T,
+  ose minimizojmë kohën me kushtin ΔV ≤ ε) dhe optimizojmë 27 numrat realë.
+  Kjo është mënyra klasike për problemet MGA-1DSM, p.sh. problemet "Cassini" dhe "Messenger" në
+  bazën GTOP të ESA-s, ku Basin Hopping dhe Differential Evolution kanë dhënë rezultate shumë të
+  mira.
+  + Të provuara në praktikë; DE dhe CMA-ES janë të fuqishme kur ka shumë lugina.
+  - Këtu kemi 7 segmente, kapje dhe dritare shumë të ngushta, dhe do të duhej një ekzekutim i
+    veçantë për çdo pikë të frontit (100+ ekzekutime). Kaosi i vështirëson edhe këto metoda.
+    "Basin hopping" në nivel segmenti e provuam dhe nuk dha përfitim.
+
+13.3 Optimizim me gradient (SLSQP, SNOPT, IPOPT) me "multiple shooting"
+  Si: këto metoda përdorin derivatet për të ecur drejt minimumit. Me "multiple shooting",
+  gjendjet e ndërmjetme bëhen ndryshore dhe kërkohet që segmentet të bashkohen (kufizime
+  vazhdueshmërie). Kjo e zbut kaosin, sepse asnjë ndryshore nuk ndikon në gjithë udhëtimin.
+  + Shumë të sakta dhe të shpejta lokalisht; standard në industrinë hapësinore.
+  - Kërkojnë rishkrim të problemit, derivate dhe pika nisjeje të mira (që mund t'i jepte beam-i
+    ynë). Pikët e ESA-s llogariten gjithsesi duke "fluturuar" vektorin nga fillimi, kështu që
+    gabimet e vogla rriten përsëri. Zgjidhja duhet "riqëlluar" segment pas segmenti, që është
+    pikërisht ajo që bën metoda jonë. SLSQP mbi gjithë vektorin e provuam dhe dështoi.
+
+13.4 Kërkim në pemë: Monte Carlo Tree Search (MCTS), Beam-ACO, degëzim dhe kufizim, programim
+     dinamik mbi një rrjetë datash
+  + Përshtaten natyrshëm me vendimet sekuenciale. MCTS e balancon më mirë eksplorimin dhe
+    shfrytëzimin se një beam me gjerësi fikse. Beam-ACO (koloni milingonash + beam) mëson cilat
+    degë janë të mira. Programimi dinamik mbi një rrjetë datash mbërritjeje (si në garat GTOC)
+    mund ta mbulojë hapësirën në mënyrë sistematike.
+  - Më shumë kod dhe më shumë parametra; me kaosin, "vlera" e një dege ka shumë zhurmë.
+  Lotaria jonë është tashmë një formë e thjeshtë e degëzimit dhe kufizimit. Një MCTS që vendos ku
+  të harxhohen llogaritjet është ndoshta alternativa më premtuese.
+
+13.5 CMA-ES ose metoda të tjera në vend të Nelder–Mead për një segment
+  + CMA-ES është më e fortë kur ka shumë lugina.
+  - Kërkon më shumë vlerësime. Meqë pikat e nisjes vijnë nga fizika (kryqëzimet e orbitës),
+    Nelder–Mead mjafton dhe është më i lirë.
+
+13.6 Modele zëvendësuese dhe mësim makinerie (optimizim Bayesian, rrjete neuronale)
+  Ideja: mësojmë një model që parashikon DSM-në e një segmenti, ose kohën përfundimtare nga një
+  gjendje e papërfunduar, dhe e përdorim për të drejtuar kërkimin (si T + ρ·h, por i mësuar).
+  - Funksioni është kaotik dhe ka dritare shumë të ngushta, kështu që mësohet keq; krijimi i të
+    dhënave kushton. Optimizimi Bayesian është i mirë kur vlerësimet janë pak dhe të shtrenjta,
+    ndërsa këtu kemi miliona vlerësime të lira.
+
+13.7 Mjete analitike të astrodinamikës: grafët e Tisserandit, "v∞ leveraging"
+  + Ndihmojnë të zgjidhet radha e planetëve dhe të vlerësohet sa energji heq çdo kalim, pa
+    optimizim të rëndë.
+  - Këtu radha doli e thjeshtë (b → c → g → ...), kështu që nuk ishin shumë të nevojshme; kohët
+    e sakta duhen gjithsesi optimizuar numerikisht.
+
+13.8 Më shumë fuqi llogaritëse: C++ ose GPU
+  + Më shumë tufa lotarie dhe raunde në orë do të thotë më shumë pikë (fitimet aktuale janë rreth
+    300 deri 1000 pikë për tufë lotarie në 4 bërthama).
+  - Kohë zhvillimi; zgjidhësit iterativë (Lambert, Kepler) me shumë degëzime nuk përshtaten mirë
+    në GPU.
+
+Përfundim: e zgjodhëm ndarjen në segmente + beam search + kërkim lokal sepse problemi
+  (1) është sekuencial,
+  (2) është kaotik, kështu që çdo segment duhet zgjidhur nga gjendja e saktë e mëparshme, dhe
+  (3) ka dy objektiva, kështu që koshat e ΔV-së e japin gjithë frontin njëherësh.
+Me sa dimë sot, alternativat më premtuese për të shkuar më tej janë: shpërndarja më e zgjuar e
+llogaritjeve (p.sh. MCTS), një vlerësues më i shpejtë (C++ ose GPU), dhe kërkimi i synuar në
+boshllëqet e frontit në pjesën me ΔV të ulët (0–1000 m/s).
+
+
+------------------------------------------------------------------------------------------
+14. HISTORIA E REZULTATEVE
+------------------------------------------------------------------------------------------
+
+   Hapi                                                                   Hipervëllimi
+   Beam search-i i parë (dorëzimi i parë i verifikuar)                    rreth 5,350,000
+   Bashkimi i shumë ekzekutimeve, rafinimi, zgjedhja e saktë e 100-ve     rreth 5,730,000
+   Bashkimi i parë në GitHub (PR #1, repo Trappist_Tour)                  5,747,692
+   Nisja e ngrohtë, suffix, DSM më të mëdha në nisje, lustrimi zinxhir,
+   kernelët skalarë (PR #2)                                               5,835,174
+   Operatori scan dhe më shumë raunde                                     5,854,901
+   Lotaria (repo Trappist_Tour21)                                         5,864,979
+   Rafinimi sipas levës, rreth 80 minuta në 16 fije (nëntor 2026)         5,881,578
+   Testi i fushatës së butë, 4 minuta                                     5,881,798
+   Fushata e butë, 15 minuta (4 dhjetor 2026)                             5,882,523  (aktuali)
+
+Sa hapësirë ka ende? Një vlerësim i sesionit të mëparshëm: nëse çdo udhëtim do të mund të
+zhvendosej në një dritare fqinje duke ruajtur kohëzgjatjen dhe karburantin, fitimi do të ishte
+rreth +10,000 (brenda 3 ditëve), +23,000 (10 ditë), +36,000 (30 ditë) ose +76,000 (çfarëdo
+date). Këto janë kufij optimistë, sepse datat e mbërritjes janë të lidhura me fazat e planetëve.
+
+
+------------------------------------------------------------------------------------------
+15. SKEDARËT E PROJEKTIT DHE SI TA EKZEKUTOSH VETË
+------------------------------------------------------------------------------------------
+
+   trappist_udp.py     kodi i vlerësimit i ESA-s (pykep); udp.fitness(x) kthen (ΔV, T, eq, ineq)
+   fast_eval.py        kopja e shpejtë me Numba; "python fast_eval.py" e krahason me pykep
+   scalar.py           versionet skalare për ciklet e nxehta; "python scalar.py" i kontrollon
+   search.py           beam search (run), varianti lokal (run_local), suffix (run_suffix),
+                       lustrimi zinxhir (chain_polish)
+   refine.py           raundet e rafinimit: local, warm, warmx, suffix, scan, compact, :lev, :LO-HI
+   polish.py           lustrimi zinxhir i pishinës
+   lottery.py          lotaria me krasitje sipas frontit
+   hv.py               hipervëllimi 2D dhe zgjedhja e saktë e 100 pikave
+   make_submission.py  vlerëson pishinën me pykep, filtron, zgjedh 100, shkruan submission.json
+   campaign.py         fushata e butë për kompjuterin tënd
+   run.bat             nisësi për Windows (herën e parë instalon edhe mjedisin)
+   runs/pool.npz       pishina: 3000 zgjidhjet më të mira (shtresat e para jo të dominuara)
+   front.npz           100 vektorët e dorëzuar me objektivat e tyre
+   submission.json     skedari që ngarkohet te ESA
+   README.md           përshkrimi në anglisht
+
+Si ta ekzekutosh (Windows):
+  1. Klik dy herë mbi run.bat. Herën e parë shkarkon micromamba dhe ndërton dosjen env\ me Python
+     3.11, pykep 2.6.4, pygmo, numba etj. (rreth 1 GB, disa minuta).
+  2. Kërkimi zgjat 60 minuta si parazgjedhje. Me Ctrl+C ndalon më herët; çdo gjë e gjetur ruhet.
+  3. Opsionet (nga një terminal në këtë dosje):
+         run.bat --minutes 120 --threads 2 --rest 1
+       --minutes  sa minuta të kërkojë
+       --threads  sa fije të CPU-së të përdorë (çelësi kryesor i nxehtësisë)
+       --rest     pushimi pas çdo raundi, si pjesë e kohës së raundit (1 = punon gjysmën e kohës)
+  4. Nëse pikët u rritën, submission.json dhe front.npz rindërtohen dhe verifikohen vetë. Pastaj
+     bëj commit në GitHub Desktop dhe ngarko submission.json te https://optimize.esa.int/submit.
+
+Kontrollet automatike (çdo njëri shkruan "ok" ose gabimin maksimal):
+     env\python.exe hv.py
+     env\python.exe fast_eval.py
+     env\python.exe scalar.py
+     env\python.exe lottery.py
+     env\python.exe refine.py
+     env\python.exe make_submission.py runs/pool.npz    (rindërton submission.json bajt për bajt)
+
+
+------------------------------------------------------------------------------------------
+16. FJALORTH
+------------------------------------------------------------------------------------------
+
+AU (njësi astronomike)   largësia mesatare Tokë–Diell, rreth 149.6 milionë km.
+ΔV (delta-v)             sa ndryshon shpejtësia e anijes nga motori; mat karburantin e harxhuar.
+Orbitë                   rruga e anijes ose e planetit rreth yllit (elipsë, ose hiperbolë kur ikën).
+Periapsi / apoapsi       pika e orbitës më afër / më larg yllit.
+Periudha                 koha për një rrotullim të plotë në orbitë.
+Ekuacioni i Keplerit     lidh kohën me pozicionin në orbitë; zgjidhet me iteracione.
+Problemi i Lambertit     gjej orbitën që lidh dy pika në një kohë të dhënë.
+Kalim pranë (flyby)      anija kalon pranë një planeti dhe graviteti ia kthen drejtimin, falas.
+v∞ (v-pafundësi)         shpejtësia e anijes në raport me planetin, larg tij.
+DSM                      manovër në hapësirë të thellë: një ndezje motori midis dy planetëve.
+Segment (leg)            pjesa e udhëtimit nga një planet te tjetri.
+Kapje (capture)          anija humb aq energji sa mbetet e lidhur me yllin.
+Fronti i Paretos         zgjidhjet që nuk i mund asnjë tjetër njëkohësisht në të dy objektivat.
+Hipervëllimi (HV)        sipërfaqja që mbulon fronti deri te pika e referencës; ky është pikëzimi.
+Beam search              kërkim në pemë që në çdo nivel mban vetëm një numër të kufizuar gjendjesh.
+Heuristikë               vlerësim i përafërt që ndihmon të renditen zgjidhjet e papërfunduara.
+Nelder–Mead              metodë optimizimi pa derivate që lëviz një simpleks pikash.
+Programim dinamik        zgjidhja e një problemi të madh nga zgjidhjet optimale të nënproblemeve.
+Degëzim dhe kufizim      hedh degët që me siguri nuk mund të japin diçka më të mirë.
+Kaos                     ndjeshmëri ekstreme: ndryshime të vogla sjellin ndryshime të mëdha më vonë.
+Permutacion              një renditje ku çdo element shfaqet saktësisht një herë.
+Numba / JIT              kompilues që e kthen Python-in në kod makinë gjatë ekzekutimit.
+Fije (thread)            një rrjedhë pune në CPU; më shumë fije = më shpejt, por më shumë nxehtësi.
+EcoQoS                   "efficiency mode" i Windows 11: procesi punon me frekuencë më të ulët.
+pykep, pygmo             biblioteka të ESA-s për astrodinamikë dhe për optimizim.
