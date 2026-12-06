@@ -1,10 +1,10 @@
 # SpOC 2022 – Trappist Tour
 
 Bi-objective (ΔV, mission time) MGA-1DSM tour of the seven TRAPPIST-1 planets, scored by hypervolume
-w.r.t. `[2500 m/s, 4000 d]`. `submission.json` is the result: **100 decision vectors, hypervolume 5,881,798**
-(ESA's `combine_scores` reports it as −5,881,798). It was verified with the ESA evaluation code
+w.r.t. `[2500 m/s, 4000 d]`. `submission.json` is the result: **100 decision vectors, hypervolume 5,882,523**
+(ESA's `combine_scores` reports it as −5,882,523). It was verified with the ESA evaluation code
 (pykep 2.6.4 + pygmo; the earlier 5,864,979 submission was also cross-checked under Python 3.8 + pykep 2.6.0, the
-official setup, this one was not): every vector is in bounds, a permutation, ≥ 95,000 km clear of the
+official setup, this one was not): every vector is in bounds, a permutation, ≥ 100,000 km clear of the
 star-distance limit, and stable under rounding noise. The front spans ΔV 0–2395 m/s and T 1842–1525 days.
 
 | file | what |
@@ -20,6 +20,7 @@ star-distance limit, and stable under rounding noise. The front spans ΔV 0–23
 | `make_submission.py` | pools runs, picks the best 100, re-verifies with pykep + pygmo, writes `submission.json` and `front.npz` |
 | `campaign.py` | gentle search loop for your own machine: refine/lottery rounds on a few threads at idle priority and in Windows 11 efficiency mode, each folded into `runs/pool.npz` at once; at the end rebuilds and verifies `submission.json` if the pool improved |
 | `run.bat` | Windows launcher: builds `env\` on first use (micromamba + conda-forge), then runs `campaign.py` |
+| `trappist_kaggle.ipynb` | Kaggle notebook (instructions in Albanian): builds the env, gets the code from GitHub (Kaggle secret `GITHUB_TOKEN` for a private repo) or from an attached dataset, self-checks, runs `campaign.py` on all CPUs (10 min on Run All, 10 h on Save & Run All), verifies with the ESA code and puts `submission.json`, `front.npz`, `pool.npz` in `results/` |
 | `runs/pool.npz` | compacted pool of every campaign run (first nondominated layers); the input that rebuilds `submission.json` |
 | `front.npz` | the 100 submitted vectors with their pykep objectives (`x`, `F`) |
 | `submission.json` | the submission file for optimize.esa.int |
