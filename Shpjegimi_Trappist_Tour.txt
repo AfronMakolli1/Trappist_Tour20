@@ -5,8 +5,8 @@
 ==========================================================================================
 
   Repo:              github.com/AfronMakolli1/Trappist_Tour20, dega upgrade/section7-search
-  Rezultati aktual:  hipervëllimi 5,882,523 (i verifikuar me kodin zyrtar të ESA-s)
-  Data:              4 dhjetor 2026
+  Rezultati aktual:  hipervëllimi 5,888,415 (i verifikuar me kodin zyrtar të ESA-s)
+  Data:              8 dhjetor 2026
 
   Të gjithë numrat në këtë skedar janë marrë nga kodi i projektit ose janë llogaritur me të.
 
@@ -57,9 +57,9 @@ Si e zgjidhëm, me pak fjalë:
   - Në fund zgjidhen saktësisht 100 pikat më të mira me programim dinamik, dhe çdo pikë
     verifikohet me kodin origjinal të ESA-s.
 
-Rezultati aktual: 5,882,523 pikë. Maksimumi teorik është 10,000,000, por ai do të kërkonte zero
+Rezultati aktual: 5,888,415 pikë. Maksimumi teorik është 10,000,000, por ai do të kërkonte zero
 karburant dhe zero kohë, gjë që është e pamundur. Trajektoret tona shkojnë nga 0 m/s dhe 1842.5
-ditë (pa karburant fare) deri te 2395 m/s dhe 1524.9 ditë.
+ditë (pa karburant fare) deri te 2435 m/s dhe 1518.6 ditë.
 
 
 ------------------------------------------------------------------------------------------
@@ -248,10 +248,10 @@ Tre shembuj nga zgjidhja aktuale:
 
    ΔV (m/s)   Koha (ditë)   Ku harxhohet karburanti
    0.0        1842.5        askund: ΔV0 = 0 dhe të gjitha DSM-të = 0
-   1047.2     1660.7        314 m/s në nisje (për të mbërritur më herët),
-                            708 m/s DSM në segmentin b→c, 25 m/s në segmentin c→g
-   2395.0     1524.9        1396 m/s në nisje, 981 m/s DSM në segmentin b→c,
-                            rreth 18 m/s në segmentet e tjera
+   1208.5     1644.8        391 m/s në nisje (për të mbërritur më herët),
+                            787 m/s DSM në segmentin b→c, 31 m/s në segmentin e→h
+   2434.7     1518.6        1408 m/s në nisje, 1027 m/s DSM në segmentin b→c,
+                            asgjë në segmentet e tjera
 
 
 ------------------------------------------------------------------------------------------
@@ -273,7 +273,7 @@ pak kohë), aq më e madhe është sipërfaqja.
                 *----------+###########################|
                            *------------+##############|
                                         *-----------+##|
-   1525                                             *--+
+   1519                                             *--+
         0                                           2500      ΔV (m/s)
 
         * = një zgjidhje e dorëzuar. Sipërfaqja me # është ajo që numërohet.
@@ -283,14 +283,14 @@ Formula në 2D: renditim pikat e frontit sipas ΔV, nga e vogla te e madhja. At�
 
 Shembull: vetëm zgjidhja pa karburant (0 m/s, 1842.5 ditë) jep
     HV = 2500 · (4000 - 1842.5) = 5,393,750.
-Pra kjo zgjidhje e vetme sjell 5.39 milionë pikë. 99 zgjidhjet e tjera shtojnë rreth 489,000
-pikë, deri në 5,882,523. Kur fronti ka shumë pika, përmirësimi i një pike vlen afërsisht:
+Pra kjo zgjidhje e vetme sjell 5.39 milionë pikë. 99 zgjidhjet e tjera shtojnë rreth 495,000
+pikë, deri në 5,888,415. Kur fronti ka shumë pika, përmirësimi i një pike vlen afërsisht:
     (gjerësia e hapit të saj në ΔV) × (ditët e fituara).
 Prandaj pikët rriten më shumë aty ku fronti ka hapa të gjerë (shih "levën", seksioni 11.8).
 
-Lejohen deri në 100 vektorë. Pishina jonë aktuale e zgjidhjeve ka 890 pika jo të dominuara; të
-gjitha së bashku do të jepnin 5,882,564. Programimi dinamik zgjedh 100 më të mirat dhe humb vetëm
-rreth 40 pikë (5,882,523).
+Lejohen deri në 100 vektorë. Pishina jonë aktuale e zgjidhjeve ka 1412 pika jo të dominuara; të
+gjitha së bashku do të jepnin 5,888,496. Programimi dinamik zgjedh 100 më të mirat dhe humb vetëm
+rreth 80 pikë (5,888,415).
 
 
 ------------------------------------------------------------------------------------------
@@ -571,11 +571,11 @@ të madh. Raundet me këtë zgjedhje, bashkë me tufa lotarie, e çuan rezultati
   - Fronti: pikat jo të dominuara gjenden me një kalim të vetëm pas renditjes.
   - Shtresat jo të dominuara: heqim frontin, gjejmë frontin e ri, e kështu me radhë. Përdoren për
     pishinën dhe për zgjedhjen e bazave.
-  - Zgjedhja e 100 pikave më të mira nga n pikat e frontit (sot n = 890) bëhet me programim
+  - Zgjedhja e 100 pikave më të mira nga n pikat e frontit (sot n = 1412) bëhet me programim
     dinamik të saktë:
         dp[j][i] = HV-ja më e mirë me j pika të zgjedhura, kur pika më e majtë është i.
     Kalimi te pika tjetër e zgjedhur l > i shton (ΔV(l) - ΔV(i)) · (4000 - T(i)).
-    Kompleksiteti është O(k · n²), pra rreth 100 × 890² ≈ 79 milionë veprime, të vektorizuara me
+    Kompleksiteti është O(k · n²), pra rreth 100 × 1412² ≈ 199 milionë veprime, të vektorizuara me
     numpy: disa sekonda. hv.py e kontrollon këtë kundrejt kërkimit të plotë (provon të gjitha
     kombinimet) në fronte të vogla të rastit.
 
@@ -736,7 +736,8 @@ boshllëqet e frontit në pjesën me ΔV të ulët (0–1000 m/s).
    Lotaria (repo Trappist_Tour21)                                         5,864,979
    Rafinimi sipas levës, rreth 80 minuta në 16 fije (nëntor 2026)         5,881,578
    Testi i fushatës së butë, 4 minuta                                     5,881,798
-   Fushata e butë, 15 minuta (4 dhjetor 2026)                             5,882,523  (aktuali)
+   Fushata e butë, 15 minuta (4 dhjetor 2026)                             5,882,523
+   Kaggle, 10 orë me notebook-un, 4 CPU (6–7 dhjetor 2026)                5,888,415  (aktuali)
 
 Sa hapësirë ka ende? Një vlerësim i sesionit të mëparshëm: nëse çdo udhëtim do të mund të
 zhvendosej në një dritare fqinje duke ruajtur kohëzgjatjen dhe karburantin, fitimi do të ishte

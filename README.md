@@ -1,11 +1,12 @@
 # SpOC 2022 – Trappist Tour
 
 Bi-objective (ΔV, mission time) MGA-1DSM tour of the seven TRAPPIST-1 planets, scored by hypervolume
-w.r.t. `[2500 m/s, 4000 d]`. `submission.json` is the result: **100 decision vectors, hypervolume 5,882,523**
-(ESA's `combine_scores` reports it as −5,882,523). It was verified with the ESA evaluation code
-(pykep 2.6.4 + pygmo; the earlier 5,864,979 submission was also cross-checked under Python 3.8 + pykep 2.6.0, the
-official setup, this one was not): every vector is in bounds, a permutation, ≥ 100,000 km clear of the
-star-distance limit, and stable under rounding noise. The front spans ΔV 0–2395 m/s and T 1842–1525 days.
+w.r.t. `[2500 m/s, 4000 d]`. `submission.json` is the result: **100 decision vectors, hypervolume 5,888,415**
+(ESA's `combine_scores` reports it as −5,888,415). It was verified with the ESA evaluation code
+(pykep 2.6.4 + pygmo, on Windows and on Kaggle's Linux; the earlier 5,864,979 submission was also cross-checked under
+Python 3.8 + pykep 2.6.0, the official setup, this one was not): every vector is in bounds, a permutation,
+≥ 13,000 km clear of the star-distance limit, and stable under rounding noise. The front spans ΔV 0–2435 m/s and
+T 1842–1519 days.
 
 | file | what |
 |---|---|
@@ -65,6 +66,10 @@ full-vector gradient polishing useless, so everything is built leg by leg:
    from the front points next to the largest empty ΔV×T rectangles instead of the lowest-ΔV ones. About 80 minutes
    on 16 threads: `warm`/`suffix`/`scan` rounds with `:lev`, a loop of cheap `warm:0.5–4` rounds (5–15 s each),
    and lottery batches in parallel, all pooling into `runs/`.
+
+8. **Ten hours on Kaggle** (5.882M → 5.888M). `trappist_kaggle.ipynb` ran the same `campaign.py` loop on Kaggle's
+   4 CPUs (Save & Run All, 10 h). Its pool came back as `runs/pool.npz`; rebuilding on Windows gave the same 100
+   vectors and hypervolume.
 
 **Robustness.** Lambert arcs with transfer angles within ~0.1° of 0/180/360° can flip branch under
 rounding: one candidate jumped from 1964 to 6668 m/s under a 1e-14 relative perturbation. So the search
